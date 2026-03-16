@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Excel Comparator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f0f5ff;
+    --white: #ffffff;
+    --blue-900: #0f2d6b;
+    --blue-700: #1a4db8;
+    --blue-600: #2563eb;
+    --blue-500: #3b82f6;
+    --blue-200: #bfdbfe;
+    --blue-100: #dbeafe;
+    --blue-50: #eff6ff;
+    --red-500: #ef4444;
+    --red-100: #fee2e2;
+    --red-50: #fef2f2;
+    --green-600: #16a34a;
+    --green-100: #dcfce7;
+    --text: #0f172a;
+    --text-mid: #334155;
+    --text-muted: #64748b;
+    --border: #cbd5e1;
+    --border-light: #e2e8f0;
+    --radius: 14px;
+    --shadow-sm: 0 1px 3px rgba(15,45,107,0.08), 0 1px 2px rgba(15,45,107,0.06);
+    --shadow: 0 4px 16px rgba(15,45,107,0.1), 0 1px 4px rgba(15,45,107,0.06);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    min-height: 100vh;
+    padding: 40px 24px 80px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--blue-700), var(--blue-500));
+    z-index: 100;
+  }
+
+  .container { max-width: 1080px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 36px;
+    padding-bottom: 28px;
+    border-bottom: 1.5px solid var(--border-light);
+  }
+
+  .logo {
+    width: 46px; height: 46px;
+    background: linear-gradient(135deg, var(--blue-700), var(--blue-500));
+    border-radius: 12px;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+  }
+
+  .logo svg { width: 24px; height: 24px; stroke: white; }
+
+  h1 { font-size: 1.75rem; font-weight: 800; color: var(--blue-900); letter-spacing: -0.03em; line-height: 1; }
+
+  .subtitle {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 5px;
+    letter-spacing: 0.04em;
+  }
+
+  .upload-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 580px) { .upload-grid { grid-template-columns: 1fr; } }
+
+  .upload-card {
+    background: var(--white);
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-card:hover { border-color: var(--blue-500); background: var(--blue-50); transform: translateY(-1px); box-shadow: var(--shadow); }
+  .upload-card.file1.has-file { border-style: solid; border-color: var(--blue-600); background: #eff6ff; }
+  .upload-card.file2.has-file { border-style: solid; border-color: #7c3aed; background: #f5f3ff; }
+
+  .upload-card input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+  .file-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+  }
+
+  .file1 .file-badge { background: var(--blue-100); color: var(--blue-700); }
+  .file2 .file-badge { background: #ede9fe; color: #6d28d9; }
+
+  .upload-icon-wrap {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    background: var(--bg);
+    display: grid; place-items: center;
+    margin: 0 auto 12px;
+    transition: background 0.2s;
+  }
+
+  .has-file .upload-icon-wrap { background: white; }
+  .upload-icon-wrap svg { width: 20px; height: 20px; stroke: var(--text-muted); }
+  .has-file.file1 .upload-icon-wrap svg { stroke: var(--blue-600); }
+  .has-file.file2 .upload-icon-wrap svg { stroke: #7c3aed; }
+
+  .upload-title { font-size: 0.9rem; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .upload-hint { font-size: 0.73rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+  .file-name {
+    font-size: 0.75rem; font-family: 'JetBrains Mono', monospace;
+    margin-top: 10px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .file1 .file-name { color: var(--blue-600); }
+  .file2 .file-name { color: #7c3aed; }
+  .hidden { display: none !important; }
+
+  .config-card {
+    background: var(--white);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .config-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    white-space: nowrap;
+    padding-right: 16px;
+    border-right: 1px solid var(--border-light);
+  }
+
+  .field-group { display: flex; align-items: center; gap: 7px; }
+
+  .field-group label { font-size: 0.78rem; font-weight: 500; color: var(--text-mid); white-space: nowrap; }
+
+  select, input[type="number"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    padding: 6px 10px;
+    border-radius: 7px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  select:focus, input[type="number"]:focus {
+    border-color: var(--blue-500);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+  }
+
+  input[type="number"] { width: 62px; }
+
+  .btn-compare {
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, var(--blue-700) 0%, var(--blue-500) 100%);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 28px;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    box-shadow: 0 4px 14px rgba(37,99,235,0.35);
+  }
+
+  .btn-compare:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(37,99,235,0.4);
+  }
+
+  .btn-compare:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 600px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+
+  .stat-card {
+    background: var(--white);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .stat-num { font-size: 1.6rem; font-weight: 800; line-height: 1; margin-bottom: 4px; letter-spacing: -0.03em; }
+  .stat-label { font-size: 0.68rem; font-family: 'JetBrains Mono', monospace; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  .stat-card.s1 .stat-num { color: var(--blue-700); }
+  .stat-card.s2 .stat-num { color: #7c3aed; }
+  .stat-card.s3 .stat-num { color: var(--red-500); }
+  .stat-card.s4 .stat-num { color: #7c3aed; }
+
+  .section-title-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px; flex-wrap: wrap; gap: 10px;
+  }
+
+  .section-title { font-size: 1rem; font-weight: 700; color: var(--blue-900); }
+
+  .btn-copy {
+    background: var(--white);
+    border: 1px solid var(--border);
+    color: var(--text-mid);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    padding: 6px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 5px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .btn-copy:hover { border-color: var(--blue-500); color: var(--blue-600); }
+
+  .search-wrap {
+    position: relative;
+    margin-bottom: 14px;
+  }
+
+  .search-wrap input {
+    width: 100%;
+    background: var(--white);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    padding: 9px 14px 9px 38px;
+    border-radius: 9px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .search-wrap input:focus {
+    border-color: var(--blue-500);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+  }
+
+  .search-wrap svg {
+    position: absolute; left: 13px; top: 50%;
+    transform: translateY(-50%);
+    width: 15px; height: 15px;
+    stroke: var(--text-muted); pointer-events: none;
+  }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  @media (max-width: 640px) { .compare-grid { grid-template-columns: 1fr; } }
+
+  .col-panel {
+    background: var(--white);
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .col-header {
+    padding: 13px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .col-header.blue { background: var(--blue-50); }
+  .col-header.purple { background: #f5f3ff; }
+
+  .col-header-title { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 700; }
+  .col-header.blue .col-header-title { color: var(--blue-700); }
+  .col-header.purple .col-header-title { color: #6d28d9; }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .col-header.blue .dot { background: var(--blue-500); }
+  .col-header.purple .dot { background: #8b5cf6; }
+
+  .count-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem; font-weight: 500;
+    padding: 3px 9px; border-radius: 20px;
+  }
+
+  .col-header.blue .count-badge { background: var(--blue-100); color: var(--blue-700); }
+  .col-header.purple .count-badge { background: #ede9fe; color: #6d28d9; }
+
+  .col-list { max-height: 420px; overflow-y: auto; }
+  .col-list::-webkit-scrollbar { width: 5px; }
+  .col-list::-webkit-scrollbar-track { background: transparent; }
+  .col-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .col-list-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--border-light);
+    transition: background 0.12s;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.79rem;
+  }
+
+  .col-list-item:last-child { border-bottom: none; }
+  .col-list-item:hover { background: var(--bg); }
+
+  .item-num { font-size: 0.65rem; color: var(--text-muted); min-width: 22px; text-align: right; flex-shrink: 0; }
+  .item-value { color: var(--text); flex: 1; word-break: break-all; }
+  .item-row {
+    font-size: 0.65rem; color: var(--text-muted);
+    background: var(--bg); padding: 2px 6px;
+    border-radius: 4px; flex-shrink: 0; white-space: nowrap;
+  }
+
+  .empty-state { padding: 40px 20px; text-align: center; color: var(--text-muted); }
+  .empty-state .icon { font-size: 2rem; margin-bottom: 8px; }
+  .empty-state p { font-size: 0.78rem; font-family: 'JetBrains Mono', monospace; }
+  .empty-state.all-match p { color: var(--green-600); font-weight: 600; }
+
+  .alert {
+    padding: 11px 15px; border-radius: 9px;
+    font-size: 0.8rem; margin-bottom: 16px;
+  }
+
+  .alert.success { background: var(--green-100); color: #15803d; border: 1px solid #bbf7d0; }
+  .alert.error { background: var(--red-50); color: var(--red-500); border: 1px solid #fecaca; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <path d="M9 13h6M9 17h4"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Excel Comparator</h1>
+      <p class="subtitle">Two-way diff — see what's unique to each file</p>
+    </div>
+  </header>
+
+  <!-- Upload -->
+  <div class="upload-grid">
+    <div class="upload-card file1" id="card1">
+      <input type="file" id="file1" accept=".xlsx,.xls,.csv" onchange="handleFile(1,this)">
+      <div class="file-badge">● File 1 · Reference</div>
+      <div class="upload-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <div class="upload-title">Drop or click to upload</div>
+      <div class="upload-hint">.xlsx · .xls · .csv</div>
+      <div class="file-name hidden" id="name1"></div>
+    </div>
+
+    <div class="upload-card file2" id="card2">
+      <input type="file" id="file2" accept=".xlsx,.xls,.csv" onchange="handleFile(2,this)">
+      <div class="file-badge">● File 2 · Compare</div>
+      <div class="upload-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <div class="upload-title">Drop or click to upload</div>
+      <div class="upload-hint">.xlsx · .xls · .csv</div>
+      <div class="file-name hidden" id="name2"></div>
+    </div>
+  </div>
+
+  <!-- Config -->
+  <div class="config-card">
+    <span class="config-label">Settings</span>
+    <div class="field-group">
+      <label>File 1 column</label>
+      <input type="number" id="col1" value="1" min="1" max="999">
+    </div>
+    <div class="field-group">
+      <label>File 2 column</label>
+      <input type="number" id="col2" value="1" min="1" max="999">
+    </div>
+    <div class="field-group">
+      <label>Skip header</label>
+      <select id="skipHeader">
+        <option value="1">Yes</option>
+        <option value="0">No</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <label>Match case</label>
+      <select id="matchCase">
+        <option value="0">No</option>
+        <option value="1">Yes</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="btn-compare" id="btnCompare" onclick="compare()" disabled>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 20V10M12 20V4M6 20v-6"/>
+    </svg>
+    Compare Files
+  </button>
+
+  <!-- Results -->
+  <div id="results" class="hidden">
+    <div id="alertBox"></div>
+
+    <div class="stats-row">
+      <div class="stat-card s1">
+        <div class="stat-num" id="statRef">—</div>
+        <div class="stat-label">File 1 entries</div>
+      </div>
+      <div class="stat-card s2">
+        <div class="stat-num" id="statComp">—</div>
+        <div class="stat-label">File 2 entries</div>
+      </div>
+      <div class="stat-card s3">
+        <div class="stat-num" id="statOnly1">—</div>
+        <div class="stat-label">Only in File 1</div>
+      </div>
+      <div class="stat-card s4">
+        <div class="stat-num" id="statOnly2">—</div>
+        <div class="stat-label">Only in File 2</div>
+      </div>
+    </div>
+
+    <div class="section-title-row">
+      <div class="section-title">Comparison Results</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div class="search-wrap" style="margin-bottom:0;width:220px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="searchInput" placeholder="Filter both lists…" oninput="filterLists()">
+        </div>
+        <button class="btn-copy" onclick="copyAll(this)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          Copy all
+        </button>
+      </div>
+    </div>
+
+    <div class="compare-grid">
+      <!-- Left: in File1, not in File2 -->
+      <div class="col-panel">
+        <div class="col-header blue">
+          <div class="col-header-title">
+            <div class="dot"></div>
+            In File 1, not in File 2
+          </div>
+          <span class="count-badge" id="count1">0</span>
+        </div>
+        <div class="col-list" id="list1"></div>
+      </div>
+
+      <!-- Right: in File2, not in File1 -->
+      <div class="col-panel">
+        <div class="col-header purple">
+          <div class="col-header-title">
+            <div class="dot"></div>
+            In File 2, not in File 1
+          </div>
+          <span class="count-badge" id="count2">0</span>
+        </div>
+        <div class="col-list" id="list2"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+  let workbooks = [null, null];
+  let onlyIn1 = [];
+  let onlyIn2 = [];
+
+  function handleFile(num, input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        workbooks[num - 1] = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        document.getElementById(`name${num}`).textContent = file.name;
+        document.getElementById(`name${num}`).classList.remove('hidden');
+        document.getElementById(`card${num}`).classList.add('has-file');
+        updateBtn();
+      } catch(err) { showAlert('Cannot read file ' + num + ': ' + err.message, true); }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function updateBtn() {
+    document.getElementById('btnCompare').disabled = !(workbooks[0] && workbooks[1]);
+  }
+
+  function getValues(wb, colIdx, skipHeader) {
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+    const start = skipHeader ? 1 : 0;
+    return rows.slice(start).map((row, i) => ({
+      value: String(row[colIdx] ?? '').trim(),
+      rowNum: i + start + (skipHeader ? 2 : 1)
+    })).filter(r => r.value !== '');
+  }
+
+  function compare() {
+    const c1 = parseInt(document.getElementById('col1').value) - 1;
+    const c2 = parseInt(document.getElementById('col2').value) - 1;
+    const skip = document.getElementById('skipHeader').value === '1';
+    const cs = document.getElementById('matchCase').value === '1';
+    clearAlert();
+    document.getElementById('searchInput').value = '';
+
+    try {
+      const vals1 = getValues(workbooks[0], c1, skip);
+      const vals2 = getValues(workbooks[1], c2, skip);
+      const norm = v => cs ? v : v.toLowerCase();
+      const set1 = new Set(vals1.map(r => norm(r.value)));
+      const set2 = new Set(vals2.map(r => norm(r.value)));
+
+      onlyIn1 = vals1.filter(r => !set2.has(norm(r.value)));
+      onlyIn2 = vals2.filter(r => !set1.has(norm(r.value)));
+
+      document.getElementById('statRef').textContent   = vals1.length.toLocaleString();
+      document.getElementById('statComp').textContent  = vals2.length.toLocaleString();
+      document.getElementById('statOnly1').textContent = onlyIn1.length.toLocaleString();
+      document.getElementById('statOnly2').textContent = onlyIn2.length.toLocaleString();
+
+      renderList('list1', 'count1', onlyIn1);
+      renderList('list2', 'count2', onlyIn2);
+      document.getElementById('results').classList.remove('hidden');
+
+      if (onlyIn1.length === 0 && onlyIn2.length === 0) {
+        showAlert('✓ Perfect match — both files contain exactly the same values in the selected columns.', false);
+      }
+    } catch(err) { showAlert('Error: ' + err.message, true); }
+  }
+
+  function renderList(listId, countId, data, filter = '') {
+    const el = document.getElementById(listId);
+    const filtered = filter ? data.filter(r => r.value.toLowerCase().includes(filter.toLowerCase())) : data;
+    document.getElementById(countId).textContent = filtered.length;
+
+    if (data.length === 0) {
+      el.innerHTML = `<div class="empty-state all-match"><div class="icon">✓</div><p>All values matched</p></div>`;
+      return;
+    }
+    if (filtered.length === 0) {
+      el.innerHTML = `<div class="empty-state"><div class="icon">🔍</div><p>No results for filter</p></div>`;
+      return;
+    }
+    el.innerHTML = filtered.map((r, i) =>
+      `<div class="col-list-item">
+        <span class="item-num">${i + 1}</span>
+        <span class="item-value">${escapeHtml(r.value)}</span>
+        <span class="item-row">row ${r.rowNum}</span>
+      </div>`
+    ).join('');
+  }
+
+  function filterLists() {
+    const q = document.getElementById('searchInput').value;
+    renderList('list1', 'count1', onlyIn1, q);
+    renderList('list2', 'count2', onlyIn2, q);
+  }
+
+  function copyAll(btn) {
+    const lines = ['In File 1 (not in File 2)\tIn File 2 (not in File 1)'];
+    const maxLen = Math.max(onlyIn1.length, onlyIn2.length);
+    for (let i = 0; i < maxLen; i++) {
+      lines.push(`${onlyIn1[i]?.value ?? ''}\t${onlyIn2[i]?.value ?? ''}`);
+    }
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+      btn.textContent = '✓ Copied!';
+      setTimeout(() => {
+        btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy all`;
+      }, 2000);
+    });
+  }
+
+  function showAlert(msg, isError = true) {
+    document.getElementById('alertBox').innerHTML =
+      `<div class="alert ${isError ? 'error' : 'success'}">${msg}</div>`;
+  }
+
+  function clearAlert() { document.getElementById('alertBox').innerHTML = ''; }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+</script>
+</body>
+</html>
